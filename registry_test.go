@@ -510,3 +510,55 @@ func TestDatabaseProtocol(t *testing.T) {
 		t.Fatalf("an empty protocol is written: %s", out)
 	}
 }
+
+func TestServiceConfigOAuth(t *testing.T) {
+	var reg Registry
+	b := []byte(`{"serviceConfig":{"oauth":{"grants":["password","refresh_token"],"debug":false,"accessTokenLifetime":7200,"refreshTokenLifetime":1209600.5}}}`)
+	if err := json.Unmarshal(b, &reg); err != nil {
+		t.Fatal(err)
+	}
+	o := reg.ServiceConfig.OAuth
+	if o == nil || len(o.Grants) != 2 || o.Grants[1] != "refresh_token" || o.AccessTokenLifetime != 7200 || o.RefreshTokenLifetime != 1209600.5 {
+		t.Fatalf("%+v", o)
+	}
+	var none Registry
+	if err := json.Unmarshal([]byte(`{"serviceConfig":{}}`), &none); err != nil {
+		t.Fatal(err)
+	}
+	if none.ServiceConfig.OAuth != nil {
+		t.Fatalf("%+v", none.ServiceConfig.OAuth)
+	}
+}
+
+func TestServiceConfigOAuthWrongTypes(t *testing.T) {
+	for _, tc := range []struct {
+		name, oauth string
+		want        ServiceConfigOAuth
+	}{
+		{"string lifetime", `{"accessTokenLifetime":"7200","refreshTokenLifetime":60}`, ServiceConfigOAuth{RefreshTokenLifetime: 60}},
+		{"string grants", `{"grants":"password","accessTokenLifetime":7200}`, ServiceConfigOAuth{AccessTokenLifetime: 7200}},
+		{"mixed grants", `{"grants":["password",1]}`, ServiceConfigOAuth{}},
+		{"string debug", `{"debug":"yes","grants":["password"]}`, ServiceConfigOAuth{Grants: []string{"password"}}},
+		{"object lifetimes", `{"accessTokenLifetime":{"s":1},"refreshTokenLifetime":[1]}`, ServiceConfigOAuth{}},
+		{"null", `null`, ServiceConfigOAuth{}},
+		{"null fields", `{"grants":null,"accessTokenLifetime":null}`, ServiceConfigOAuth{}},
+		{"array", `[1,2]`, ServiceConfigOAuth{}},
+		{"string", `"oauth"`, ServiceConfigOAuth{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var reg Registry
+			b := []byte(`{"name":"dev","serviceConfig":{"oauth":` + tc.oauth + `},"coreDB":{"provision":{"name":"core_provision"}}}`)
+			if err := json.Unmarshal(b, &reg); err != nil {
+				t.Fatalf("the registry did not load: %v", err)
+			}
+			if reg.Name != "dev" || reg.CoreDBs["provision"].Name != "core_provision" {
+				t.Fatalf("the rest of the registry was not read: %q %+v", reg.Name, reg.CoreDBs)
+			}
+			got := ServiceConfigOAuth{}
+			if reg.ServiceConfig.OAuth != nil {
+				got = *reg.ServiceConfig.OAuth
+			}
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
