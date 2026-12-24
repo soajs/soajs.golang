@@ -510,3 +510,22 @@ func TestDatabaseProtocol(t *testing.T) {
 		t.Fatalf("an empty protocol is written: %s", out)
 	}
 }
+
+func TestServiceConfigOAuth(t *testing.T) {
+	var reg Registry
+	b := []byte(`{"serviceConfig":{"oauth":{"grants":["password","refresh_token"],"debug":false,"accessTokenLifetime":7200,"refreshTokenLifetime":1209600.5}}}`)
+	if err := json.Unmarshal(b, &reg); err != nil {
+		t.Fatal(err)
+	}
+	o := reg.ServiceConfig.OAuth
+	if o == nil || len(o.Grants) != 2 || o.Grants[1] != "refresh_token" || o.AccessTokenLifetime != 7200 || o.RefreshTokenLifetime != 1209600.5 {
+		t.Fatalf("%+v", o)
+	}
+	var none Registry
+	if err := json.Unmarshal([]byte(`{"serviceConfig":{}}`), &none); err != nil {
+		t.Fatal(err)
+	}
+	if none.ServiceConfig.OAuth != nil {
+		t.Fatalf("%+v", none.ServiceConfig.OAuth)
+	}
+}
