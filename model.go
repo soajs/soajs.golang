@@ -96,9 +96,13 @@ type (
 	}
 	// Database represents a Database structure with configuration fields.
 	Database struct {
-		Name             string           `json:"name"`
-		Prefix           string           `json:"prefix"`
-		Cluster          string           `json:"cluster"`
+		Name    string `json:"name"`
+		Prefix  string `json:"prefix"`
+		Cluster string `json:"cluster"`
+		// Protocol is the connection string scheme with its "://", as a cluster's config gives
+		// it (for example "mongodb+srv://"); empty means "mongodb://". With mongodb+srv:// the
+		// servers carry a host and no port.
+		Protocol         string           `json:"protocol,omitempty"`
 		Server           []DBHost         `json:"servers"`
 		Credentials      Credentials      `json:"credentials"`
 		Streaming        interface{}      `json:"streaming"`

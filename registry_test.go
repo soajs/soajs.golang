@@ -2,8 +2,10 @@ package soajsgo
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -483,5 +485,28 @@ func TestRegistry_GetCustom(t *testing.T) {
 			assert.Equal(t, tc.expectedErr, err)
 			assert.Equal(t, tc.expectedCustom, custom)
 		})
+	}
+}
+
+func TestDatabaseProtocol(t *testing.T) {
+	var reg Registry
+	b := []byte(`{"coreDB":{"provision":{"name":"core_provision","cluster":"c1","protocol":"mongodb+srv://","servers":[{"host":"cluster0.example.test"}]},
+		"session":{"name":"core_session","servers":[{"host":"127.0.0.1","port":27017}]}}}`)
+	if err := json.Unmarshal(b, &reg); err != nil {
+		t.Fatal(err)
+	}
+	p := reg.CoreDBs["provision"]
+	if p.Protocol != "mongodb+srv://" || len(p.Server) != 1 || p.Server[0].Host != "cluster0.example.test" || p.Server[0].Port != 0 {
+		t.Fatalf("%+v", p)
+	}
+	if s := reg.CoreDBs["session"]; s.Protocol != "" {
+		t.Fatalf("%+v", s)
+	}
+	out, err := json.Marshal(reg.CoreDBs["session"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(out), "protocol") {
+		t.Fatalf("an empty protocol is written: %s", out)
 	}
 }
