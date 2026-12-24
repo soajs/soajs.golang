@@ -141,6 +141,17 @@ type (
 		Port      ServicePort            `json:"ports"`
 		Cookie    Cookie                 `json:"cookie"`
 		Session   Session                `json:"session"`
+		// OAuth is the oauth service's token settings; nil when the registry has none.
+		OAuth *ServiceConfigOAuth `json:"oauth,omitempty"`
+	}
+	// ServiceConfigOAuth represents the oauth service's token settings: the grants it accepts and
+	// the token lifetimes in seconds. A zero value means the registry does not set it, or sets it
+	// with another type: reading this block never fails (see UnmarshalJSON).
+	ServiceConfigOAuth struct {
+		Grants               []string `json:"grants,omitempty"`
+		Debug                bool     `json:"debug,omitempty"`
+		AccessTokenLifetime  float64  `json:"accessTokenLifetime,omitempty"`
+		RefreshTokenLifetime float64  `json:"refreshTokenLifetime,omitempty"`
 	}
 	// ServiceConfigIntervals represents amount of time in milliseconds.
 	ServiceConfigIntervals struct {
