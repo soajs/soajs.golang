@@ -562,3 +562,21 @@ func TestServiceConfigOAuthWrongTypes(t *testing.T) {
 		})
 	}
 }
+
+func TestOAuthConfig(t *testing.T) {
+	var reg Registry
+	if reg.OAuthConfig() != nil {
+		t.Fatal("no oauth settings must answer nil")
+	}
+	if err := json.Unmarshal([]byte(`{"serviceConfig":{"oauth":{"grants":["password"],"accessTokenLifetime":60}}}`), &reg); err != nil {
+		t.Fatal(err)
+	}
+	o := reg.OAuthConfig()
+	if o == nil || o.AccessTokenLifetime != 60 || len(o.Grants) != 1 {
+		t.Fatalf("%+v", o)
+	}
+	o.Grants[0] = "changed"
+	if reg.ServiceConfig.OAuth.Grants[0] != "password" {
+		t.Fatal("the copy shares the registry's grants")
+	}
+}
