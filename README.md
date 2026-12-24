@@ -178,7 +178,8 @@ The registry provides several methods for accessing databases, services, resourc
 db, err := registry.Database("mydb")
 if err == nil {
     prefix := db.Prefix
-    servers := db.Servers
+    servers := db.Server
+    protocol := db.Protocol // "mongodb+srv://" for an SRV cluster; empty means "mongodb://"
 }
 
 // Get all databases
