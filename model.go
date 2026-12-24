@@ -145,7 +145,8 @@ type (
 		OAuth *ServiceConfigOAuth `json:"oauth,omitempty"`
 	}
 	// ServiceConfigOAuth represents the oauth service's token settings: the grants it accepts and
-	// the token lifetimes in seconds. A zero value means the registry does not set it.
+	// the token lifetimes in seconds. A zero value means the registry does not set it, or sets it
+	// with another type: reading this block never fails (see UnmarshalJSON).
 	ServiceConfigOAuth struct {
 		Grants               []string `json:"grants,omitempty"`
 		Debug                bool     `json:"debug,omitempty"`
