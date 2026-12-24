@@ -30,3 +30,16 @@ func (o *ServiceConfigOAuth) UnmarshalJSON(b []byte) error {
 	}
 	return nil
 }
+
+// OAuthConfig is a copy of serviceConfig.oauth, read under the registry's lock (Reload replaces
+// it); nil when the registry has no oauth settings.
+func (reg *Registry) OAuthConfig() *ServiceConfigOAuth {
+	reg.mu.RLock()
+	defer reg.mu.RUnlock()
+	if reg.ServiceConfig.OAuth == nil {
+		return nil
+	}
+	o := *reg.ServiceConfig.OAuth
+	o.Grants = append([]string(nil), o.Grants...)
+	return &o
+}
